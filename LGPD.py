@@ -1,8 +1,10 @@
 from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String, Date, DateTime, insert, text
 from datetime import datetime
 
+import pandas as pd
 import time
 from functools import wraps
+
 def medir_tempo(func):
     """Decorator que mede o tempo de execução de uma função."""
     @wraps(func)
@@ -54,25 +56,50 @@ usuarios = Table(
 
 metadata.create_all(engine)
 
+def anonimizar_linha(row):
+    return {
+        'id': row[0],
+        'nome': anonimizar_nome(row[1]),
+        'cpf': anonimizar_cpf(row[2]),
+        'email': anonimizar_email(row[3]),
+        'telefone': anonimizar_telefone(row[4]),
+        'data_nascimento': row[5],
+        'created_on': row[6],
+        'updated_on': row[7]
+    }
+
 @medir_tempo
 def LGPD(row):
-    return (
-        row[0],
-        anonimizar_nome(row[1]),
-        anonimizar_cpf(row[2]),
-        anonimizar_email(row[3]),
-        anonimizar_telefone(row[4]),
-        row[5],
-        row[6],
-        row[7]
-    )
+    return anonimizar_linha(row)
 
-users = []
-with engine.connect() as conn:
-    result = conn.execute(text("SELECT * FROM usuarios LIMIT 5;"))
-    for row in result:
-        row = LGPD(row)
-        users.append(row)
+@medir_tempo
+def gerar_arquivos_por_ano(registros, formato='csv'):
+    if not registros:
+        print('Nenhum registro para exportar.')
+        return
 
-for user in users:
-    print(user)
+    df = pd.DataFrame(registros)
+    df['data_nascimento'] = pd.to_datetime(df['data_nascimento'])
+    df['ano_nascimento'] = df['data_nascimento'].dt.year
+
+    for ano, grupo in df.groupby('ano_nascimento'):
+        arquivo = f"{ano}.{formato}"
+        colunas = ['id', 'nome', 'cpf', 'email', 'telefone', 'data_nascimento', 'created_on', 'updated_on']
+        if formato == 'csv':
+            grupo[colunas].to_csv(arquivo, index=False)
+        else:
+            grupo[colunas].to_excel(arquivo, index=False, engine='openpyxl')
+        print(f"Arquivo gerado: {arquivo} ({len(grupo)} registros)")
+
+    return df
+
+if __name__ == '__main__':
+    users = []
+    with engine.connect() as conn:
+        result = conn.execute(text("SELECT * FROM usuarios;"))
+        for row in result:
+            users.append(LGPD(row))
+
+    gerar_arquivos_por_ano(users)
+    for user in users[:5]:
+        print(user)
