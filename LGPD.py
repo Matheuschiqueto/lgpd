@@ -2,20 +2,7 @@ from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String, 
 from datetime import datetime
 
 import pandas as pd
-import time
-from functools import wraps
-
-def medir_tempo(func):
-    """Decorator que mede o tempo de execução de uma função."""
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        inicio = time.perf_counter()  # tempo inicial (mais preciso que time.time)
-        resultado = func(*args, **kwargs)
-        fim = time.perf_counter()     # tempo final
-        duracao = fim - inicio
-        print(f"⏱ Função '{func.__name__}' executada em {duracao:.6f} segundos.")
-        return resultado
-    return wrapper
+from decorator_tempo import medir_tempo, log_acumulado
 
 def anonimizar_nome(nome):
     palavras = nome.split()
@@ -129,3 +116,5 @@ if __name__ == '__main__':
 
     for user in users_anonimizados[:5]:
         print(user)
+
+    log_acumulado()
