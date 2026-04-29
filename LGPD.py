@@ -15,6 +15,28 @@ def medir_tempo(func):
         return resultado
     return wrapper
 
+def anonimizar_nome(nome):
+    palavras = nome.split()
+    if len(palavras) > 1:
+        primeiro = palavras[0][0] + '*' * (len(palavras[0]) - 1)
+        resto = ' '.join(palavras[1:])
+        return primeiro + ' ' + resto
+    else:
+        return palavras[0][0] + '*' * (len(palavras[0]) - 1) if len(palavras[0]) > 1 else palavras[0]
+
+def anonimizar_cpf(cpf):
+    return cpf[:3] + '.***.***-**'
+
+def anonimizar_email(email):
+    usuario, dominio = email.split('@')
+    if len(usuario) > 1:
+        return usuario[0] + '*' * (len(usuario) - 1) + '@' + dominio
+    else:
+        return usuario + '@' + dominio
+
+def anonimizar_telefone(telefone):
+    return telefone[-4:]
+
 engine = create_engine("postgresql+psycopg2://alunos:AlunoFatec@200.19.224.150:5432/atividade2", echo=False)
 metadata = MetaData()
 
@@ -34,7 +56,16 @@ metadata.create_all(engine)
 
 @medir_tempo
 def LGPD(row):
-    return row
+    return (
+        row[0],
+        anonimizar_nome(row[1]),
+        anonimizar_cpf(row[2]),
+        anonimizar_email(row[3]),
+        anonimizar_telefone(row[4]),
+        row[5],
+        row[6],
+        row[7]
+    )
 
 users = []
 with engine.connect() as conn:
