@@ -72,6 +72,12 @@ def anonimizar_linha(row):
 def LGPD(row):
     return anonimizar_linha(row)
 
+def extrair_original(row):
+    return {
+        'nome': row[1],
+        'cpf': row[2]
+    }
+
 @medir_tempo
 def gerar_arquivos_por_ano(registros, formato='csv'):
     if not registros:
@@ -93,13 +99,33 @@ def gerar_arquivos_por_ano(registros, formato='csv'):
 
     return df
 
+@medir_tempo
+def gerar_arquivo_todos(registros, formato='csv'):
+    if not registros:
+        print('Nenhum registro para exportar.')
+        return
+
+    df = pd.DataFrame(registros)
+    arquivo = f"todos.{formato}"
+    if formato == 'csv':
+        df.to_csv(arquivo, index=False)
+    else:
+        df.to_excel(arquivo, index=False, engine='openpyxl')
+
+    print(f"Arquivo gerado: {arquivo} ({len(df)} registros)")
+    return df
+
 if __name__ == '__main__':
-    users = []
+    users_anonimizados = []
+    users_originais = []
     with engine.connect() as conn:
         result = conn.execute(text("SELECT * FROM usuarios;"))
         for row in result:
-            users.append(LGPD(row))
+            users_anonimizados.append(LGPD(row))
+            users_originais.append(extrair_original(row))
 
-    gerar_arquivos_por_ano(users)
-    for user in users[:5]:
+    gerar_arquivos_por_ano(users_anonimizados)
+    gerar_arquivo_todos(users_originais)
+
+    for user in users_anonimizados[:5]:
         print(user)
